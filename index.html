@@ -26,7 +26,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/img/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
 <meta name="theme-color" content="#0e0e0e">
-<link rel="stylesheet" href="assets/css/style.css?v=77">
+<link rel="stylesheet" href="assets/css/style.css?v=78">
+<!-- smooth scroll; deferred and feature-detected, so the page still works without it -->
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
 <noscript><style>
   /* without JS nothing can add .is-in — so nothing may start hidden */
   .tile{clip-path:none !important}.tile img,.tile video{opacity:1 !important;transform:none !important}
@@ -834,6 +836,54 @@
 
     document.addEventListener('pointerleave', function(){ cur.classList.remove('is-on'); });
     window.addEventListener('blur', function(){ cur.classList.remove('is-on'); });
+  }
+  /* ---------- smooth scroll ----------------------------------------------
+     Every motion on this page is driven by the scroll event, so handing the
+     scroll position to Lenis smooths the parallax, the velocity stretch and
+     the reveals in one move. Lenis loads deferred, so it only exists by
+     DOMContentLoaded; without it the browser's own scrolling stays. ------ */
+  function smooth(){
+    if (reduce || !window.Lenis) return;
+    var ln;
+    try {
+      ln = new Lenis({ lerp: 0.085, wheelMultiplier: 1, smoothWheel: true,
+                       syncTouch: false, autoRaf: false });
+    } catch (e) { return; }                       // never cost the page its scroll
+    (function lraf(t){ ln.raf(t); requestAnimationFrame(lraf); })();
+
+    document.addEventListener('click', function(e){               // anchors keep working
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+      if (!a) return;
+      var id = a.getAttribute('href');
+      if (!id || id.length < 2) return;
+      var t = document.querySelector(id);
+      if (!t) return;
+      e.preventDefault();
+      ln.scrollTo(t, { offset: -64, duration: 1.5 });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', smooth);
+  else smooth();
+
+  /* ---------- magnets: a tile or a button leans toward the pointer -------
+     Written to `translate`, never `transform`, so the reveal and the hover
+     that own each element's transform are left alone. -------------------- */
+  if (fine && !reduce) {
+    [].forEach.call(document.querySelectorAll('.ed, .btn, .nav__cta'), function(el){
+      el.classList.add('mag');
+      el.addEventListener('pointermove', function(e){
+        var r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+        var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+        el.classList.add('is-pull');
+        el.style.translate = (dx * 7).toFixed(2) + 'px ' + (dy * 5).toFixed(2) + 'px';
+      }, {passive:true});
+      el.addEventListener('pointerleave', function(){
+        el.classList.remove('is-pull');                 // spring back
+        el.style.translate = '0px 0px';
+      }, {passive:true});
+    });
   }
 })();
 

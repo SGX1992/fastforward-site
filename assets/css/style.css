@@ -1292,3 +1292,72 @@ html.has-cur, html.has-cur *{cursor:none}
 .cur.on-light.is-link .cur__ring{border-color:var(--on-accent);background:rgba(6,17,15,.05)}
 @media (hover:none),(pointer:coarse){html.has-cur,html.has-cur *{cursor:auto}.cur{display:none}}
 @media(prefers-reduced-motion:reduce){html.has-cur,html.has-cur *{cursor:auto}.cur{display:none}}
+
+
+/* ============================================================
+   MOTION PASS — maximum effect, unchanged layout (05.12.2026)
+   Lenis carries the scroll position, so the parallax, the velocity
+   stretch and the reveals that were already here all ride a
+   smoothed value instead of the wheel's steps. Everything below
+   only changes how an element arrives. Nothing moves anywhere new.
+   ============================================================ */
+:root{--ease-x:cubic-bezier(.16,1,.3,1)}   /* expo-out: fast out of the gate, long settle */
+
+/* Lenis sets scrollTop itself, so the document has to size itself
+   and native smooth scrolling has to stay out of the way. */
+html.lenis,html.lenis body{height:auto}
+html.lenis-smooth{scroll-behavior:auto !important}
+html.lenis-stopped{overflow:hidden}
+
+/* --- reveals: more travel, a lens pulling into focus, deeper cascade --- */
+[data-rv]{
+  opacity:0;transform:translateY(34px) scale(.985);filter:blur(8px);
+  transition:opacity 1.05s var(--ease-x),transform 1.3s var(--ease-x),filter 1s var(--ease-x);
+  transition-delay:calc(var(--n,0) * .09s);
+}
+[data-rv].is-in{opacity:1;transform:none;filter:blur(0)}
+blockquote[data-rv]{transform:translateY(52px) scale(.97)}
+
+/* Anything that already owns its reveal keeps it — the block above
+   would otherwise cancel a word split, a clip wipe or a mask. */
+h2.is-split[data-rv],.stance__lead.is-split[data-rv],.reel__frame[data-rv]{
+  opacity:1;transform:none;filter:none;
+}
+.event__hero[data-rv],.trust__panel[data-rv]{transform:none;filter:none}
+
+/* --- split headlines: same curve, further travel, a hair of rotation --- */
+h2.is-split .w,.stance__lead.is-split .w{
+  transform:translateY(.7em) rotate(1.4deg);
+  transition:opacity .95s var(--ease-x),transform 1.15s var(--ease-x);
+  transition-delay:calc(var(--i,0) * .05s);
+}
+h2.is-split.is-in .w,.stance__lead.is-split.is-in .w{transform:none}
+
+/* --- hero: the same curve, a touch more weight behind each word --- */
+.hero h1 .w{
+  transform:translateY(.58em) rotate(1.4deg);
+  transition:opacity .9s var(--ease-x),transform 1.1s var(--ease-x);
+  transition-delay:calc(.34s + var(--i,0) * .062s);
+}
+.is-lit .hero h1 .w{transform:none}
+.hero__logo{
+  transform:translateY(18px) scale(.9);
+  transition:opacity 1s var(--ease-x) .14s,transform 1.15s var(--ease-x) .14s;
+}
+.is-lit .hero__logo{transform:none}
+
+/* --- gallery: the wipe and the push-in run longer and softer --- */
+.tile{transition:clip-path 1.45s var(--ease-x),transform .6s var(--ease-x)}
+.tile img,.tile video{transition:transform 1.75s var(--ease-x),filter 1.1s var(--ease-x)}
+
+/* --- magnets: pulled toward the pointer, released with a spring ---
+   Driven through `translate`, not `transform`, so this never collides
+   with a reveal or a hover that owns the element's transform. */
+.mag{transition:translate .9s cubic-bezier(.34,1.46,.64,1)}
+.mag.is-pull{transition:translate .22s var(--ease-x)}
+
+@media(prefers-reduced-motion:reduce){
+  [data-rv]{filter:none !important}
+  .mag{transition:none !important;translate:none !important}
+  h2.is-split .w,.stance__lead.is-split .w,.hero h1 .w{transform:none !important}
+}
